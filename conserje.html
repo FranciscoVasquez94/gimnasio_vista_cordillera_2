@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vista Cordillera - Gimnasio</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <main class="contenedor">
+
+        <header>
+            <h1>🏋️ Vista Cordillera</h1>
+            <p class="subtitulo">Control de uso del gimnasio</p>
+        </header>
+
+        <section class="estado-equipos">
+
+    <h2>Estado de equipos</h2>
+
+    <div class="equipo">
+        <span>🏃 Trotadora</span>
+        <span id="estado-trotadora" class="estado">
+    Cargando...
+</span>
+    </div>
+
+    <div class="equipo">
+        <span>🚲 Bicicleta</span>
+        <span id="estado-bicicleta" class="estado">
+            Cargando...
+        </span>
+    </div>
+
+    <div class="equipo">
+        <span>🏋️ Pesos libres</span>
+        <span id="estado-pesos" class="estado">
+            Cargando...
+        </span>
+    </div>
+
+    </section>
+    
+        <section class="formulario">
+
+            <h2>Registrar entrenamiento</h2>
+
+            <label>👤 Nombre</label>
+
+            <input
+                id="nombre"
+                type="text"
+                maxlength="30"
+                placeholder="Escribe tu nombre">
+
+            <label>🏢 Torre</label>
+
+            <div class="torres"></div>
+
+            <label>🚪 Departamento</label>
+
+            <select id="departamento"></select>
+
+            <label>🏋️ Equipo</label>
+
+            <div class="selector-equipos"></div>
+
+            <button
+                id="btnIniciar"
+                type="button"
+                class="btn-iniciar"
+                disabled>
+
+                Iniciar entrenamiento
+
+            </button>
+
+        </section>
+
+        <div id="tarjetaEntrenamiento" style="display:none;"></div>
+
+        <footer>
+
+            Actualización automática cada 30 segundos
+
+        </footer>
+
+    </main>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+
+</html>
