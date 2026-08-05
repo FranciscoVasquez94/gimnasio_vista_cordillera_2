@@ -258,3 +258,24 @@ footer{
     margin-bottom:15px;
 
 }
+
+.boton-equipo.bloqueado {
+
+    background: #E0E0E0;
+
+    color: #777;
+
+    border: 1px solid #BDBDBD;
+
+    cursor: not-allowed;
+
+    opacity: .7;
+
+}
+
+.boton-equipo.bloqueado:hover {
+
+    background: #E0E0E0;
+
+}
+
