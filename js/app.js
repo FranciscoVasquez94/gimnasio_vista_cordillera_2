@@ -325,13 +325,35 @@ async function actualizarEstadoEquipos() {
 
     const estado = await obtenerEstadoEquipos();
 
-    actualizarEquipo("estado-trotadora", estado.trotadora);
-    actualizarEquipo("estado-bicicleta", estado.bicicleta);
-    actualizarEquipo("estado-pesos", estado.pesos);
+    actualizarEquipo(
+        "estado-trotadora",
+        estado.equipos.trotadora
+    );
 
-    actualizarBotonEquipo("trotadora", estado.trotadora);
-    actualizarBotonEquipo("bicicleta", estado.bicicleta);
-    actualizarBotonEquipo("pesos", estado.pesos);
+    actualizarEquipo(
+        "estado-bicicleta",
+        estado.equipos.bicicleta
+    );
+
+    actualizarEquipo(
+        "estado-pesos",
+        estado.equipos.pesos
+    );
+
+    actualizarBotonEquipo(
+        "trotadora",
+        estado.equipos.trotadora
+    );
+
+    actualizarBotonEquipo(
+        "bicicleta",
+        estado.equipos.bicicleta
+    );
+
+    actualizarBotonEquipo(
+        "pesos",
+        estado.equipos.pesos
+    );
 
 }
 
