@@ -166,15 +166,43 @@ boton.textContent = "Registrando...";
 
 }
 
-        localStorage.setItem(
-    "entrenamientoActivo",
-    JSON.stringify(entrenamiento)
-);
+        if (document.getElementById("contenedorEntrenamientos")) {
 
-boton.textContent = "Iniciar entrenamiento";
+    // Estamos en la vista del conserje
 
-mostrarEntrenamiento(entrenamiento);
-await actualizarEstadoEquipos();
+    document.getElementById("nombre").value = "";
+
+    document.getElementById("departamento").value = "";
+
+    torreSeleccionada = "A";
+    equipoSeleccionado = "trotadora";
+
+    crearBotonesTorres();
+    crearBotonesEquipos();
+    cargarDepartamentos();
+
+    boton.textContent = "Iniciar entrenamiento";
+boton.disabled = true;
+
+    validarFormulario();
+
+    await actualizarEstadoEquipos();
+
+    actualizarVistaConserje();
+
+}
+else {
+
+    localStorage.setItem(
+        "entrenamientoActivo",
+        JSON.stringify(entrenamiento)
+    );
+
+    mostrarEntrenamiento(entrenamiento);
+
+    await actualizarEstadoEquipos();
+
+}
 
     } catch (error) {
 
