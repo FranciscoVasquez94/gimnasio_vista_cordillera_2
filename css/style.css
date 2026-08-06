@@ -467,3 +467,15 @@ header div{
     text-align:left;
 
 }
+
+.estado-conexion{
+
+    margin-top:15px;
+
+    text-align:center;
+
+    font-size:14px;
+
+    color:#666;
+
+}

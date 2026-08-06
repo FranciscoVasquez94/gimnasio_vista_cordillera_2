@@ -2,9 +2,15 @@ let torreSeleccionada = "A";
 let equipoSeleccionado = "trotadora";
 async function llamarAPI(datos) {
 
-    console.time("Google Apps Script");
+    const timer = `Google Apps Script ${Date.now()}`;
 
-    for (let intento = 1; intento <= 2; intento++) {
+console.time(timer);
+const estadoConexion = document.getElementById("estadoConexion");
+
+if (estadoConexion)
+    estadoConexion.textContent = "🟡 Sincronizando...";
+
+for (let intento = 1; intento <= 2; intento++) {
 
         try {
 
@@ -21,25 +27,50 @@ async function llamarAPI(datos) {
 
             const resultado = await respuesta.json();
 
-            console.timeEnd("Google Apps Script");
+            console.timeEnd(timer);
 
-            return resultado;
+if (estadoConexion) {
+
+    const ahora = new Date();
+
+    estadoConexion.textContent =
+        `🟢 Última sincronización: ${
+            ahora.toLocaleTimeString("es-CL", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            })
+        }`;
+
+}
+
+return resultado;
 
         }
 
         catch (error) {
 
             console.warn(
-                `Intento ${intento} falló`,
-                error.message
-            );
+    `Intento ${intento} falló`,
+    error.message
+);
 
-            if (intento === 2)
-                throw error;
+if (intento < 2) {
 
-            await new Promise(resolve =>
-                setTimeout(resolve, 800)
-            );
+    console.log("Reintentando conexión...");
+
+    await new Promise(resolve =>
+        setTimeout(resolve, 800)
+    );
+
+    continue;
+
+}
+
+if (estadoConexion)
+    estadoConexion.textContent = "🔴 Sin conexión";
+
+throw error;
 
         }
 
@@ -61,7 +92,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 actualizarEstadoEquipos();
 
-setInterval(actualizarEstadoEquipos, 5000);
+setInterval(() => {
+
+    actualizarEstadoEquipos();
+
+}, 10000);
 
 if (entrenamiento) {
     mostrarEntrenamiento(JSON.parse(entrenamiento));
@@ -191,15 +226,7 @@ boton.textContent = "Registrando...";
 
     try {
 
-        const respuesta = await fetch(API_URL, {
-
-            method: "POST",
-
-            body: JSON.stringify(entrenamiento)
-
-        });
-
-        const resultado = await respuesta.json();
+        const resultado = await llamarAPI(entrenamiento); 
 
         if (!resultado.ok) {
 
@@ -306,6 +333,13 @@ async function finalizarEntrenamiento() {
 
     if (!confirm("¿Finalizar entrenamiento?"))
         return;
+    const boton = document.querySelector(
+    "#tarjetaEntrenamiento button"
+);
+
+boton.disabled = true;
+
+boton.textContent = "Finalizando...";
 
     const entrenamiento = JSON.parse(
         localStorage.getItem("entrenamientoActivo")
@@ -313,21 +347,13 @@ async function finalizarEntrenamiento() {
 
     try {
 
-        const respuesta = await fetch(API_URL, {
+        const resultado = await llamarAPI({
 
-            method: "POST",
+    accion: "finalizar",
 
-            body: JSON.stringify({
+    id: entrenamiento.id
 
-                accion: "finalizar",
-
-                id: entrenamiento.id
-
-            })
-
-        });
-
-        const resultado = await respuesta.json();
+});
 
         if (!resultado.ok) {
 
@@ -345,7 +371,11 @@ async function finalizarEntrenamiento() {
 
         console.error(error);
 
-        alert("Error de conexión con Google Sheets.");
+boton.disabled = false;
+
+boton.textContent = "Finalizar entrenamiento";
+
+alert("Error de conexión con Google Sheets.");
 
     }
 
@@ -381,23 +411,19 @@ function actualizarTiempo(inicioISO){
 
 async function obtenerEstadoEquipos() {
 
-    const respuesta = await fetch(API_URL, {
+    return await llamarAPI({
 
-        method: "POST",
-
-        body: JSON.stringify({
-            accion: "estado"
-        })
+        accion: "estado"
 
     });
-
-    return await respuesta.json();
 
 }
 
 async function actualizarEstadoEquipos() {
 
     const estado = await obtenerEstadoEquipos();
+
+verificarEntrenamientoActivo(estado);
 
     actualizarEquipo(
         "estado-trotadora",
@@ -428,6 +454,31 @@ async function actualizarEstadoEquipos() {
         "pesos",
         estado.equipos.pesos
     );
+
+}
+
+function verificarEntrenamientoActivo(estado) {
+
+    const entrenamiento = localStorage.getItem("entrenamientoActivo");
+
+    if (!entrenamiento)
+        return;
+
+    const datos = JSON.parse(entrenamiento);
+
+    const sigueActivo = estado.entrenamientos.some(
+        t => t.id === datos.id
+    );
+
+    if (!sigueActivo) {
+
+        localStorage.removeItem("entrenamientoActivo");
+
+        alert("Tu entrenamiento fue finalizado desde conserjería.");
+
+        location.reload();
+
+    }
 
 }
 
@@ -485,5 +536,19 @@ function actualizarBotonEquipo(idEquipo, ocupado) {
         }
 
     });
+
+}
+
+async function finalizarEntrenamientoAPI(id) {
+
+    const resultado = await llamarAPI({
+
+        accion: "finalizar",
+
+        id: id
+
+    });
+
+    return resultado;
 
 }

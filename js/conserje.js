@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     actualizarVistaConserje();
 
-    setInterval(actualizarVistaConserje, 5000);
+    setInterval(actualizarVistaConserje, 10000);
 
 });
 
