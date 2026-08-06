@@ -1,5 +1,51 @@
 let torreSeleccionada = "A";
 let equipoSeleccionado = "trotadora";
+async function llamarAPI(datos) {
+
+    console.time("Google Apps Script");
+
+    for (let intento = 1; intento <= 2; intento++) {
+
+        try {
+
+            const respuesta = await fetch(API_URL, {
+
+                method: "POST",
+
+                body: JSON.stringify(datos)
+
+            });
+
+            if (!respuesta.ok)
+                throw new Error(`HTTP ${respuesta.status}`);
+
+            const resultado = await respuesta.json();
+
+            console.timeEnd("Google Apps Script");
+
+            return resultado;
+
+        }
+
+        catch (error) {
+
+            console.warn(
+                `Intento ${intento} falló`,
+                error.message
+            );
+
+            if (intento === 2)
+                throw error;
+
+            await new Promise(resolve =>
+                setTimeout(resolve, 800)
+            );
+
+        }
+
+    }
+
+}
 
 document.addEventListener("DOMContentLoaded", () => {
 
