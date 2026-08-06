@@ -30,23 +30,26 @@ body{
 
 header{
 
-    text-align:center;
+    display:flex;
 
-    margin-bottom:20px;
+    flex-direction:column;
 
-}
+    align-items:center;
 
-header h1{
-
-    font-size:2rem;
+    margin-bottom:30px;
 
 }
+
 
 .subtitulo{
 
+    margin:0;
+
     color:#666;
 
-    margin-top:5px;
+    font-size:1rem;
+
+    letter-spacing:0.5px;
 
 }
 
@@ -287,13 +290,13 @@ footer{
 
 #contenedorEntrenamientos{
 
-    display:flex;
+    display:grid;
 
-    flex-wrap:wrap;
+    grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
 
-    justify-content:center;
+    gap:16px;
 
-    gap:15px;
+    margin-top:15px;
 
 }
 
@@ -313,17 +316,21 @@ footer{
 
 .tarjeta-entrenamiento{
 
-    width:260px;
+    width:100%;
 
-    border:2px solid #ddd;
+    border:1px solid #d9d9d9;
 
     border-radius:12px;
 
-    padding:15px;
+    padding:18px;
 
     background:white;
 
     text-align:center;
+
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+
+    box-sizing:border-box;
 
 }
 
@@ -331,20 +338,132 @@ footer{
 
     width:100%;
 
-    margin-top:15px;
+    margin-top:18px;
+
+    padding:12px;
+
+    border:none;
+
+    border-radius:10px;
 
     background:#d32f2f;
 
     color:white;
 
-    border:none;
+    font-size:15px;
 
-    border-radius:8px;
+    font-weight:600;
 
-    padding:10px;
+    cursor:pointer;
+
+    transition:.2s;
+
+    box-shadow:0 3px 8px rgba(0,0,0,.18);
+
+}
+
+.btn-finalizar-conserje:hover{
+
+    background:#c62828;
+
+    transform:translateY(-2px);
+
+    box-shadow:0 6px 12px rgba(0,0,0,.22);
+
+}
+
+.btn-finalizar-conserje:active{
+
+    transform:translateY(0);
+
+    box-shadow:0 2px 4px rgba(0,0,0,.18);
+
+}
+
+.tiempo-activo{
+
+    display:inline-block;
+
+    margin:12px 0;
+
+    padding:8px 14px;
+
+    border-radius:20px;
+
+    background:#e8f5e9;
+
+    color:#2e7d32;
 
     font-weight:bold;
 
-    cursor:pointer;
+    font-size:14px;
+
+}
+
+.cabecera-tarjeta{
+
+    background:#f5f7fa;
+
+    margin:-18px -18px 18px -18px;
+
+    padding:14px;
+
+    border-radius:12px 12px 0 0;
+
+    font-size:18px;
+
+    font-weight:bold;
+
+    color:#2c3e50;
+
+    border-bottom:1px solid #e5e5e5;
+
+}
+
+.dato-tarjeta{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    margin:10px 0;
+
+    text-align:left;
+
+}
+
+.dato-tarjeta .icono{
+
+    width:24px;
+
+    text-align:center;
+
+    font-size:18px;
+
+    flex-shrink:0;
+
+}
+
+.contenedor-conserje{
+
+    max-width:1100px;
+
+}
+
+.logo-condominio{
+
+    width:220px;
+
+    height:auto;
+
+    margin-bottom:12px;
+
+}
+
+header div{
+
+    text-align:left;
 
 }

@@ -21,6 +21,20 @@ async function actualizarVistaConserje() {
 
     const respuesta = await obtenerEstadoEquipos();
 
+    const titulo = document.querySelector(".entrenamientos-actuales h2");
+
+const cantidad = respuesta.entrenamientos.length;
+
+if (cantidad === 0)
+    titulo.textContent = "Entrenamiento actual";
+
+else if (cantidad === 1)
+    titulo.textContent = "Entrenamiento actual (1 activo)";
+
+else
+    titulo.textContent =
+        `Entrenamiento actual (${cantidad} activos)`;
+
     const contenedor = document.getElementById("contenedorEntrenamientos");
 
     if (respuesta.entrenamientos.length === 0) {
@@ -45,24 +59,33 @@ async function actualizarVistaConserje() {
 
         tarjeta.innerHTML = `
 
-    <h3>${entrenamiento.equipo}</h3>
+    <div class="cabecera-tarjeta">
 
-    <p>👤 ${entrenamiento.nombre}</p>
+    ${obtenerIconoEquipo(entrenamiento.equipo)}
+    ${entrenamiento.equipo}
 
-    <p>🏢 Torre ${entrenamiento.torre} - ${entrenamiento.departamento}</p>
+</div>
 
-    <p><strong>🟢 Activo hace</strong></p>
+    <div class="dato-tarjeta">
+    <span class="icono">👤</span>
+    <span>${entrenamiento.nombre}</span>
+</div>
+
+<div class="dato-tarjeta">
+    <span class="icono">🏢</span>
+    <span>Torre ${entrenamiento.torre} - ${entrenamiento.departamento}</span>
+</div>
 
     <p class="tiempo-activo"
-       data-inicio="${entrenamiento.inicio}">
-       Calculando...
-    </p>
+   data-inicio="${entrenamiento.inicio}">
+   🟢 Activo hace...
+</p>
 
     <button
     class="btn-finalizar-conserje"
     data-id="${entrenamiento.id}">
 
-    Finalizar
+    Finalizar entrenamiento
 
 </button>
 
@@ -70,23 +93,25 @@ async function actualizarVistaConserje() {
 
         contenedor.appendChild(tarjeta);
 
+        const boton = tarjeta.querySelector(".btn-finalizar-conserje");
+
+boton.addEventListener("click", () => {
+
+    finalizarDesdeConserje(
+
+        entrenamiento.id,
+
+        entrenamiento.nombre,
+
+        entrenamiento.equipo
+
+    );
+
+});
+
     });
 
     actualizarTiempos();
-
-    document
-.querySelectorAll(".btn-finalizar-conserje")
-.forEach(boton => {
-
-    boton.addEventListener("click", () => {
-
-        finalizarDesdeConserje(
-            boton.dataset.id
-        );
-
-    });
-
-});
 
 }
 
@@ -112,7 +137,7 @@ function actualizarTiempos() {
             minutos % 60;
 
         elemento.textContent =
-            `${horas} h ${minutosRestantes} min`;
+    `🟢 Activo hace ${horas} h ${minutosRestantes} min`;
 
     });
 
@@ -120,9 +145,17 @@ function actualizarTiempos() {
 
 setInterval(actualizarTiempos,1000);
 
-async function finalizarDesdeConserje(id){
+async function finalizarDesdeConserje(
+    id,
+    nombre,
+    equipo
+){
 
-    if(!confirm("¿Finalizar entrenamiento?"))
+    if(
+    !confirm(
+        `¿Finalizar entrenamiento de ${nombre} en ${equipo}?`
+    )
+)
         return;
 
     const respuesta = await fetch(API_URL,{
@@ -150,5 +183,20 @@ async function finalizarDesdeConserje(id){
     }
 
     actualizarVistaConserje();
+
+}
+
+function obtenerIconoEquipo(equipo){
+
+    if(equipo === "Trotadora")
+        return "🏃";
+
+    if(equipo === "Bicicleta")
+        return "🚲";
+
+    if(equipo === "Pesos libres")
+        return "🏋️";
+
+    return "";
 
 }
