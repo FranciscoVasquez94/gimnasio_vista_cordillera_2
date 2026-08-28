@@ -1,45 +1,79 @@
 let torreSeleccionada = "A";
 let equipoSeleccionado = "trotadora";
 let temporizadorEntrenamiento = null;
+let intervaloEstadoEquipos = null;
+let solicitudEstadoEnCurso = null;
+let ultimoEstadoEquipos = null;
+let ultimaConsultaEstado = 0;
+
+const INTERVALO_ESTADO_EQUIPOS_MS = 10000;
+const CACHE_ESTADO_EQUIPOS_MS = 2500;
+const TIMEOUT_API_MS = 12000;
+const REINTENTOS_API = 2;
 
 async function llamarAPI(datos) {
     const timer = `Google Apps Script ${Date.now()}`;
-    const estadoConexion = document.getElementById("estadoConexion");
 
-    if (estadoConexion) estadoConexion.textContent = "🟡 Sincronizando...";
-
+    actualizarEstadoConexion("🟡 Sincronizando...");
     console.time(timer);
 
-    try {
-        const respuesta = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify(datos)
-        });
+    for (let intento = 1; intento <= REINTENTOS_API; intento++) {
+        const controlador = new AbortController();
+        const timeoutId = setTimeout(() => controlador.abort(), TIMEOUT_API_MS);
 
-        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        try {
+            const respuesta = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "text/plain;charset=utf-8"
+                },
+                body: JSON.stringify(datos),
+                signal: controlador.signal
+            });
 
-        const resultado = await respuesta.json();
+            if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
 
-        console.timeEnd(timer);
+            const resultado = await respuesta.json();
 
-        if (estadoConexion) {
-            estadoConexion.textContent = `🟢 Última sincronización: ${new Date().toLocaleTimeString("es-CL", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit"
-            })}`;
+            console.timeEnd(timer);
+            mostrarUltimaSincronizacion();
+
+            return resultado;
+
+        } catch (error) {
+            if (intento < REINTENTOS_API) {
+                console.warn(`Intento ${intento} falló. Reintentando...`, error.message);
+                await new Promise(resolve => setTimeout(resolve, 800));
+                continue;
+            }
+
+            console.timeEnd(timer);
+            actualizarEstadoConexion("🔴 Sin conexión");
+            console.error("Error comunicando con Apps Script:", error);
+            throw error;
+
+        } finally {
+            clearTimeout(timeoutId);
         }
-
-        return resultado;
-
-    } catch (error) {
-        console.timeEnd(timer);
-
-        if (estadoConexion) estadoConexion.textContent = "🔴 Sin conexión";
-
-        console.error("Error comunicando con Apps Script:", error);
-        throw error;
     }
+}
+
+function actualizarEstadoConexion(mensaje) {
+    const estadoConexion = document.getElementById("estadoConexion");
+
+    if (estadoConexion) estadoConexion.textContent = mensaje;
+}
+
+function mostrarUltimaSincronizacion() {
+    const estadoConexion = document.getElementById("estadoConexion");
+
+    if (!estadoConexion) return;
+
+    estadoConexion.textContent = `🟢 Última sincronización: ${new Date().toLocaleTimeString("es-CL", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+    })}`;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -53,9 +87,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const entrenamiento = localStorage.getItem("entrenamientoActivo");
 
-    actualizarEstadoEquipos();
-
-    setInterval(actualizarEstadoEquipos, 15000);
+    actualizarEstadoEquipos({ forzar: true });
+    iniciarActualizacionAutomaticaEstado();
 
     if (entrenamiento) {
         try {
@@ -67,6 +100,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     validarFormulario();
 });
+
+function iniciarActualizacionAutomaticaEstado() {
+    if (intervaloEstadoEquipos) clearInterval(intervaloEstadoEquipos);
+
+    intervaloEstadoEquipos = setInterval(() => {
+        actualizarEstadoEquipos();
+    }, INTERVALO_ESTADO_EQUIPOS_MS);
+}
 
 function crearBotonesTorres() {
     const contenedor = document.querySelector(".torres");
@@ -170,31 +211,15 @@ async function iniciarEntrenamiento() {
             return;
         }
 
+        invalidarCacheEstadoEquipos();
+
         if (document.getElementById("contenedorEntrenamientos")) {
-            document.getElementById("nombre").value = "";
-            document.getElementById("departamento").value = "";
-
-            torreSeleccionada = "A";
-            equipoSeleccionado = "trotadora";
-
-            crearBotonesTorres();
-            crearBotonesEquipos();
-            cargarDepartamentos();
-
-            boton.textContent = "Iniciar entrenamiento";
-            boton.disabled = true;
-
-            validarFormulario();
-            await actualizarEstadoEquipos();
-
-            if (typeof actualizarVistaConserje === "function") {
-                actualizarVistaConserje();
-            }
-
+            limpiarFormularioRegistro(boton);
+            await actualizarEstadoEquipos({ forzar: true });
         } else {
             localStorage.setItem("entrenamientoActivo", JSON.stringify(entrenamiento));
             mostrarEntrenamiento(entrenamiento);
-            await actualizarEstadoEquipos();
+            await actualizarEstadoEquipos({ forzar: true });
         }
 
     } catch (error) {
@@ -202,6 +227,23 @@ async function iniciarEntrenamiento() {
         boton.textContent = "Iniciar entrenamiento";
         alert("Error de conexión con Google Sheets.");
     }
+}
+
+function limpiarFormularioRegistro(boton) {
+    document.getElementById("nombre").value = "";
+    document.getElementById("departamento").value = "";
+
+    torreSeleccionada = "A";
+    equipoSeleccionado = "trotadora";
+
+    crearBotonesTorres();
+    crearBotonesEquipos();
+    cargarDepartamentos();
+
+    boton.textContent = "Iniciar entrenamiento";
+    boton.disabled = true;
+
+    validarFormulario();
 }
 
 function mostrarEntrenamiento(datos) {
@@ -221,7 +263,7 @@ function mostrarEntrenamiento(datos) {
                 hour: "2-digit",
                 minute: "2-digit"
             })}</p>
-            <p><strong>⏱️</strong> Tiempo: <span id="tiempoEntrenamiento">00:00</span></p>
+            <p><strong>⏱️</strong> Tiempo: <span id="tiempoEntrenamiento">00:00:00</span></p>
             <br>
             <button class="btn-iniciar" onclick="finalizarEntrenamiento()">
                 Finalizar entrenamiento
@@ -250,10 +292,7 @@ async function finalizarEntrenamiento() {
     const entrenamiento = JSON.parse(entrenamientoGuardado);
 
     try {
-        const resultado = await llamarAPI({
-            accion: "finalizar",
-            id: entrenamiento.id
-        });
+        const resultado = await finalizarEntrenamientoAPI(entrenamiento.id);
 
         if (!resultado.ok) {
             boton.disabled = false;
@@ -298,13 +337,39 @@ function actualizarTiempo(inicioISO) {
         `${String(horas).padStart(2, "0")}:${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
 }
 
-async function obtenerEstadoEquipos() {
-    return await llamarAPI({ accion: "estado" });
+async function obtenerEstadoEquipos(opciones = {}) {
+    const ahora = Date.now();
+
+    if (!opciones.forzar && ultimoEstadoEquipos && ahora - ultimaConsultaEstado < CACHE_ESTADO_EQUIPOS_MS) {
+        return ultimoEstadoEquipos;
+    }
+
+    if (!opciones.forzar && solicitudEstadoEnCurso) {
+        return solicitudEstadoEnCurso;
+    }
+
+    solicitudEstadoEnCurso = llamarAPI({ accion: "estado" })
+        .then(estado => {
+            ultimoEstadoEquipos = estado;
+            ultimaConsultaEstado = Date.now();
+            window.dispatchEvent(new CustomEvent("estado-equipos-actualizado", { detail: estado }));
+            return estado;
+        })
+        .finally(() => {
+            solicitudEstadoEnCurso = null;
+        });
+
+    return solicitudEstadoEnCurso;
 }
 
-async function actualizarEstadoEquipos() {
+function invalidarCacheEstadoEquipos() {
+    ultimoEstadoEquipos = null;
+    ultimaConsultaEstado = 0;
+}
+
+async function actualizarEstadoEquipos(opciones = {}) {
     try {
-        const estado = await obtenerEstadoEquipos();
+        const estado = await obtenerEstadoEquipos(opciones);
 
         verificarEntrenamientoActivo(estado);
 
@@ -335,15 +400,20 @@ function verificarEntrenamientoActivo(estado) {
         return;
     }
 
-    const sigueActivo = estado.entrenamientos.some(
-        entrenamiento => entrenamiento.id === datos.id
-    );
+    const sigueActivo = estado.entrenamientos.some(entrenamiento => entrenamiento.id === datos.id);
+    const fueCerradoAutomaticamente =
+        Array.isArray(estado.entrenamientosExpirados) && estado.entrenamientosExpirados.includes(datos.id);
 
     if (sigueActivo) return;
 
     localStorage.removeItem("entrenamientoActivo");
 
-    alert("Tu entrenamiento ya no está activo.");
+    if (fueCerradoAutomaticamente) {
+        const minutosMaximos = estado.maxDuracionMinutos || "configurado";
+        alert(`Tu entrenamiento fue cerrado automáticamente por cumplir el tiempo máximo permitido de ${minutosMaximos} minutos.`);
+    } else {
+        alert("Tu entrenamiento fue finalizado desde conserjería.");
+    }
 
     location.reload();
 }
@@ -382,4 +452,14 @@ function actualizarBotonEquipo(idEquipo, ocupado) {
             boton.title = "";
         }
     });
+}
+
+async function finalizarEntrenamientoAPI(id) {
+    const resultado = await llamarAPI({
+        accion: "finalizar",
+        id: id
+    });
+
+    invalidarCacheEstadoEquipos();
+    return resultado;
 }
