@@ -13,46 +13,65 @@
 
     <main class="contenedor">
 
-<header>
+        <header>
 
-    <img
-        src="img/logo.jpg"
-        alt="Condominio Vista Cordillera II"
-        class="logo-condominio">
+            <img
+                src="img/logo.jpg"
+                alt="Condominio Vista Cordillera II"
+                class="logo-condominio">
 
-    <p class="subtitulo">
-        Registro de entrenamientos
-    </p>
+            <p class="subtitulo">
+                Registro de entrenamientos
+            </p>
 
-</header>
+        </header>
 
         <section class="estado-equipos">
 
-    <h2>Estado de equipos</h2>
+            <h2>Estado de equipos</h2>
 
-    <div class="equipo">
-        <span>🏃 Trotadora</span>
-        <span id="estado-trotadora" class="estado">
-    Cargando...
-</span>
-    </div>
+            <div class="equipo">
+                <span>🏃 Trotadora</span>
 
-    <div class="equipo">
-        <span>🚲 Bicicleta</span>
-        <span id="estado-bicicleta" class="estado">
-            Cargando...
-        </span>
-    </div>
+                <span
+                    id="estado-trotadora"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
 
-    <div class="equipo">
-        <span>🏋️ Pesos libres</span>
-        <span id="estado-pesos" class="estado">
-            Cargando...
-        </span>
-    </div>
+            <div class="equipo">
+                <span>🚲 Bicicleta</span>
 
-    </section>
-    
+                <span
+                    id="estado-bicicleta"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
+
+            <div class="equipo">
+                <span>🏋️ Pesos libres</span>
+
+                <span
+                    id="estado-pesos"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
+
+            <div class="equipo">
+                <span>👥 Usuarios actuales</span>
+
+                <span
+                    id="usuarios-actuales"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
+
+        </section>
+
         <section class="formulario">
 
             <h2>Registrar entrenamiento</h2>
@@ -89,22 +108,25 @@
 
         </section>
 
-        <div id="tarjetaEntrenamiento" style="display:none;"></div>
-       
-        <div id="estadoConexion" class="estado-conexion">
-    🟢 Conectado
-</div>
+        <div
+            id="tarjetaEntrenamiento"
+            style="display:none;">
+        </div>
+
+        <div
+            id="estadoConexion"
+            class="estado-conexion">
+            🟢 Conectado
+        </div>
 
         <footer>
-
-            Actualización automática cada 10 segundos
-
+            Actualización automática cada 25 segundos
         </footer>
 
     </main>
 
-<script src="js/config.js"></script>
-<script src="js/app.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
 
 </body>
 

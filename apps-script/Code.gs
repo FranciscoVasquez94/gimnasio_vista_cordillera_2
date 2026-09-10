@@ -4,6 +4,8 @@ const NOMBRE_HOJA = "Entrenamientos";
 const ESTADO_ACTIVO = "ACTIVO";
 const ESTADO_FINALIZADO = "FINALIZADO";
 const ESTADO_FINALIZADO_AUTO = "FINALIZADO_AUTO";
+const MINUTOS_VISIBILIDAD_FINALIZADOS = 10;
+const CAPACIDAD_PESOS_LIBRES = 3;
 
 const COLUMNAS = {
   ID: 0,
@@ -14,7 +16,8 @@ const COLUMNAS = {
   TORRE: 5,
   DEPARTAMENTO: 6,
   EQUIPO: 7,
-  ESTADO: 8
+  ESTADO: 8,
+  PERSONAS: 9
 };
 
 function obtenerHoja() {
@@ -69,11 +72,17 @@ function leerFilas(hoja) {
   return hoja.getRange(1, 1, ultimaFila, hoja.getLastColumn()).getValues();
 }
 
+function obtenerPersonasFila(fila) {
+  const p = Number(fila[COLUMNAS.PERSONAS]);
+  return (Number.isInteger(p) && p >= 1 && p <= CAPACIDAD_PESOS_LIBRES) ? p : 1;
+}
+
 function cerrarEntrenamientosExpirados(hoja, filas) {
   const datos = filas || leerFilas(hoja);
   const ahora = new Date();
   const expirados = [];
   const finalizados = [];
+  let huboCambios = false;
 
   for (let i = 1; i < datos.length; i++) {
     if (datos[i][COLUMNAS.ESTADO] !== ESTADO_ACTIVO) continue;
@@ -88,16 +97,17 @@ function cerrarEntrenamientosExpirados(hoja, filas) {
       datos[i][COLUMNAS.FIN] = ahora;
       datos[i][COLUMNAS.DURACION] = calcularDuracion(inicio, ahora);
       datos[i][COLUMNAS.ESTADO] = ESTADO_FINALIZADO_AUTO;
-      hoja.getRange(i + 1, 1, 1, datos[i].length).setValues([datos[i]]);
-      hoja.getRange(i + 1, COLUMNAS.DURACION + 1).setNumberFormat("[hh]:mm:ss");
       expirados.push(String(datos[i][COLUMNAS.ID]));
-      finalizados.push({
-        id: String(datos[i][COLUMNAS.ID]),
-        nombre: datos[i][COLUMNAS.NOMBRE],
-        torre: datos[i][COLUMNAS.TORRE],
-        departamento: datos[i][COLUMNAS.DEPARTAMENTO],
-        equipo: datos[i][COLUMNAS.EQUIPO]
-      });
+      finalizados.push(crearResumenFinalizado(datos[i], ESTADO_FINALIZADO_AUTO));
+      huboCambios = true;
+    }
+  }
+
+  // Escritura por lote (batch update) para acelerar tiempos de respuesta
+  if (huboCambios && datos.length > 0) {
+    hoja.getRange(1, 1, datos.length, datos[0].length).setValues(datos);
+    if (datos.length >= 2) {
+      hoja.getRange(2, COLUMNAS.DURACION + 1, datos.length - 1, 1).setNumberFormat("[hh]:mm:ss");
     }
   }
 
@@ -105,6 +115,28 @@ function cerrarEntrenamientosExpirados(hoja, filas) {
     ids: expirados,
     entrenamientos: finalizados
   };
+}
+
+function crearResumenFinalizado(fila, estado) {
+  return {
+    id: String(fila[COLUMNAS.ID]),
+    nombre: fila[COLUMNAS.NOMBRE],
+    torre: fila[COLUMNAS.TORRE],
+    departamento: fila[COLUMNAS.DEPARTAMENTO],
+    equipo: fila[COLUMNAS.EQUIPO],
+    personas: obtenerPersonasFila(fila),
+    estado: estado || fila[COLUMNAS.ESTADO]
+  };
+}
+
+function esFinalizadoReciente(fila, ahora) {
+  if (fila[COLUMNAS.ESTADO] !== ESTADO_FINALIZADO && fila[COLUMNAS.ESTADO] !== ESTADO_FINALIZADO_AUTO) return false;
+
+  const fin = convertirFecha(fila[COLUMNAS.FIN]);
+  if (!fin) return false;
+
+  const minutos = (ahora.getTime() - fin.getTime()) / 60000;
+  return minutos <= MINUTOS_VISIBILIDAD_FINALIZADOS;
 }
 
 function construirRespuestaEstado(filas, expirados) {
@@ -117,14 +149,30 @@ function construirRespuestaEstado(filas, expirados) {
     entrenamientos: [],
     entrenamientosExpirados: expirados ? expirados.ids : [],
     entrenamientosFinalizados: expirados ? expirados.entrenamientos : [],
-    maxDuracionMinutos: MAX_DURACION_ENTRENAMIENTO_MINUTOS
+    maxDuracionMinutos: MAX_DURACION_ENTRENAMIENTO_MINUTOS,
+    personasPesosOcupadas: 0,
+    cuposPesosDisponibles: CAPACIDAD_PESOS_LIBRES
   };
 
+  const ahora = new Date();
+  let personasPesosOcupadas = 0;
+
   for (let i = 1; i < filas.length; i++) {
+    if (esFinalizadoReciente(filas[i], ahora)) {
+      const yaIncluido = respuesta.entrenamientosFinalizados.some(
+        entrenamiento => entrenamiento.id === String(filas[i][COLUMNAS.ID])
+      );
+
+      if (!yaIncluido) respuesta.entrenamientosFinalizados.push(crearResumenFinalizado(filas[i]));
+      continue;
+    }
+
     if (filas[i][COLUMNAS.ESTADO] !== ESTADO_ACTIVO) continue;
 
     const inicio = convertirFecha(filas[i][COLUMNAS.INICIO]);
     if (!inicio) continue;
+
+    const personas = obtenerPersonasFila(filas[i]);
 
     respuesta.entrenamientos.push({
       id: String(filas[i][COLUMNAS.ID]),
@@ -132,13 +180,20 @@ function construirRespuestaEstado(filas, expirados) {
       nombre: filas[i][COLUMNAS.NOMBRE],
       torre: filas[i][COLUMNAS.TORRE],
       departamento: filas[i][COLUMNAS.DEPARTAMENTO],
-      equipo: filas[i][COLUMNAS.EQUIPO]
+      equipo: filas[i][COLUMNAS.EQUIPO],
+      personas: personas
     });
 
     if (filas[i][COLUMNAS.EQUIPO] === "Trotadora") respuesta.equipos.trotadora = true;
     if (filas[i][COLUMNAS.EQUIPO] === "Bicicleta") respuesta.equipos.bicicleta = true;
-    if (filas[i][COLUMNAS.EQUIPO] === "Pesos libres") respuesta.equipos.pesos = true;
+    if (filas[i][COLUMNAS.EQUIPO] === "Pesos libres") {
+      personasPesosOcupadas += personas;
+    }
   }
+
+  respuesta.personasPesosOcupadas = personasPesosOcupadas;
+  respuesta.cuposPesosDisponibles = Math.max(0, CAPACIDAD_PESOS_LIBRES - personasPesosOcupadas);
+  respuesta.equipos.pesos = (personasPesosOcupadas >= CAPACIDAD_PESOS_LIBRES);
 
   return respuesta;
 }
@@ -198,7 +253,8 @@ function doPost(e) {
 
     bloqueo = LockService.getScriptLock();
 
-    if (!bloqueo.tryLock(3000)) {
+    // Tolerancia ampliada a 10s para evitar errores de bloqueo concurrente
+    if (!bloqueo.tryLock(10000)) {
       return respuestaJSON({
         ok: false,
         mensaje: "Servidor ocupado. Intenta nuevamente."
@@ -218,12 +274,35 @@ function doPost(e) {
         });
       }
 
-      for (let i = 1; i < filas.length; i++) {
-        if (filas[i][COLUMNAS.EQUIPO] === datos.equipo && filas[i][COLUMNAS.ESTADO] === ESTADO_ACTIVO) {
+      const cantidadSolicitada = Number(datos.personas);
+      const personas = (Number.isInteger(cantidadSolicitada) && cantidadSolicitada >= 1 && cantidadSolicitada <= CAPACIDAD_PESOS_LIBRES)
+        ? cantidadSolicitada
+        : 1;
+
+      if (datos.equipo === "Pesos libres") {
+        let ocupados = 0;
+        for (let i = 1; i < filas.length; i++) {
+          if (filas[i][COLUMNAS.EQUIPO] === "Pesos libres" && filas[i][COLUMNAS.ESTADO] === ESTADO_ACTIVO) {
+            ocupados += obtenerPersonasFila(filas[i]);
+          }
+        }
+        if (ocupados + personas > CAPACIDAD_PESOS_LIBRES) {
+          const disponibles = Math.max(0, CAPACIDAD_PESOS_LIBRES - ocupados);
           return respuestaJSON({
             ok: false,
-            mensaje: "Equipo ya está en uso."
+            mensaje: disponibles === 0
+              ? "Pesos libres ya está completo (0 cupos disponibles)."
+              : "Pesos libres solo tiene " + disponibles + (disponibles === 1 ? " cupo disponible." : " cupos disponibles.")
           });
+        }
+      } else {
+        for (let i = 1; i < filas.length; i++) {
+          if (filas[i][COLUMNAS.EQUIPO] === datos.equipo && filas[i][COLUMNAS.ESTADO] === ESTADO_ACTIVO) {
+            return respuestaJSON({
+              ok: false,
+              mensaje: "Equipo ya está en uso."
+            });
+          }
         }
       }
 
@@ -236,7 +315,8 @@ function doPost(e) {
         datos.torre,
         datos.departamento,
         datos.equipo,
-        ESTADO_ACTIVO
+        ESTADO_ACTIVO,
+        personas
       ]);
 
       return respuestaJSON({ ok: true });
@@ -328,9 +408,14 @@ function forzarCierreDeActivos() {
     filas[i][COLUMNAS.FIN] = ahora;
     filas[i][COLUMNAS.DURACION] = calcularDuracion(inicio, ahora);
     filas[i][COLUMNAS.ESTADO] = ESTADO_FINALIZADO_AUTO;
-    hoja.getRange(i + 1, 1, 1, filas[i].length).setValues([filas[i]]);
-    hoja.getRange(i + 1, COLUMNAS.DURACION + 1).setNumberFormat("[hh]:mm:ss");
     cerrados++;
+  }
+
+  if (cerrados > 0 && filas.length > 0) {
+    hoja.getRange(1, 1, filas.length, filas[0].length).setValues(filas);
+    if (filas.length >= 2) {
+      hoja.getRange(2, COLUMNAS.DURACION + 1, filas.length - 1, 1).setNumberFormat("[hh]:mm:ss");
+    }
   }
 
   console.log("Entrenamientos cerrados: " + cerrados);

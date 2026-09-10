@@ -3,7 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
     <title>Control Gimnasio - Conserjería</title>
 
     <link rel="stylesheet" href="css/style.css">
@@ -13,62 +16,79 @@
 
     <main class="contenedor contenedor-conserje">
 
-<header>
+        <header>
 
-    <img
-        src="img/logo.jpg"
-        alt="Condominio Vista Cordillera II"
-        class="logo-condominio">
+            <img
+                src="img/logo.jpg"
+                alt="Condominio Vista Cordillera II"
+                class="logo-condominio">
 
-    <p class="subtitulo">
-        Registro de entrenamientos
-    </p>
+            <p class="subtitulo">
+                Registro de entrenamientos
+            </p>
 
-</header>
+        </header>
 
         <section class="estado-equipos">
 
-    <h2>Estado de equipos</h2>
+            <h2>Estado de equipos</h2>
 
-    <div class="equipo">
-        <span>🏃 Trotadora</span>
-        <span id="estado-trotadora" class="estado">
-    Cargando...
-</span>
-    </div>
+            <div class="equipo">
+                <span>🏃 Trotadora</span>
 
-    <div class="equipo">
-        <span>🚲 Bicicleta</span>
-        <span id="estado-bicicleta" class="estado">
-            Cargando...
-        </span>
-    </div>
+                <span
+                    id="estado-trotadora"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
 
-    <div class="equipo">
-        <span>🏋️ Pesos libres</span>
-        <span id="estado-pesos" class="estado">
-            Cargando...
-        </span>
-    </div>
+            <div class="equipo">
+                <span>🚲 Bicicleta</span>
 
-    </section>
+                <span
+                    id="estado-bicicleta"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
 
-    <section class="entrenamientos-actuales">
+            <div class="equipo">
+                <span>🏋️ Pesos libres</span>
 
-    <h2>Entrenamiento actual</h2>
+                <span
+                    id="estado-pesos"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
 
-    <div id="contenedorEntrenamientos">
+            <div class="equipo">
+                <span>👥 Usuarios actuales</span>
 
-        <p class="sin-entrenamientos">
+                <span
+                    id="usuarios-actuales"
+                    class="estado">
+                    Cargando...
+                </span>
+            </div>
 
-            Sin entrenamientos activos
+        </section>
 
-        </p>
+        <section class="entrenamientos-actuales">
 
-    </div>
+            <h2>Entrenamiento actual</h2>
 
-</section>
-    
+            <div id="contenedorEntrenamientos">
+
+                <p class="sin-entrenamientos">
+                    Sin entrenamientos activos
+                </p>
+
+            </div>
+
+        </section>
+
         <section class="formulario">
 
             <h2>Registrar entrenamiento</h2>
@@ -105,23 +125,26 @@
 
         </section>
 
-        <div id="tarjetaEntrenamiento" style="display:none;"></div>
-      
-        <div id="estadoConexion" class="estado-conexion">
-    🟢 Conectado
-</div>
+        <div
+            id="tarjetaEntrenamiento"
+            style="display:none;">
+        </div>
+
+        <div
+            id="estadoConexion"
+            class="estado-conexion">
+            🟢 Conectado
+        </div>
 
         <footer>
-
-            Actualización automática cada 10 segundos
-
+            Actualización automática cada 25 segundos
         </footer>
 
     </main>
 
-<script src="js/config.js"></script>
-<script src="js/app.js"></script>
-<script src="js/conserje.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/conserje.js"></script>
 
 </body>
 
